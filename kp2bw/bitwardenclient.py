@@ -4,14 +4,16 @@ import logging
 import os
 import platform
 import shutil
+import shlex
 from itertools import groupby
-from subprocess import STDOUT, CalledProcessError, check_output
+from subprocess import STDOUT, CalledProcessError, check_output, run, CompletedProcess
+from typing import Dict, List, Optional, Any, Union
 
 
-class BitwardenClient():
+class BitwardenClient:
     TEMPORARY_ATTACHMENT_FOLDER = "attachment-temp"
 
-    def __init__(self, password, orgId):
+    def __init__(self, password: str, orgId: Optional[str]) -> None:
         # check for bw cli installation
         if not "bitwarden" in self._exec("bw"):
             raise Exception("Bitwarden Cli not installed! See https://help.bitwarden.com/article/cli/#download--install for help")
@@ -20,7 +22,7 @@ class BitwardenClient():
         self._orgId = orgId
 
         # login
-        self._key = self._exec(f"bw unlock \"{password}\" --raw")
+        self._key = self._exec_safe(["bw", "unlock", password, "--raw"])
         if "error" in self._key:
             raise Exception("Could not unlock the Bitwarden db. Is the Master Password correct and are bw cli tools set up correctly?")
 
@@ -52,7 +54,29 @@ class BitwardenClient():
         if os.path.isdir(self.TEMPORARY_ATTACHMENT_FOLDER):
             shutil.rmtree(self.TEMPORARY_ATTACHMENT_FOLDER)
 
-    def _exec(self, command):
+    def _exec_safe(self, command_list: List[str]) -> str:
+        """Execute command safely without shell injection vulnerabilities."""
+        try:
+            # Log command safely (don't log passwords)
+            safe_cmd = [arg if i != 2 or command_list[0] != "bw" or command_list[1] != "unlock" 
+                       else "***REDACTED***" for i, arg in enumerate(command_list)]
+            logging.debug(f"-- Executing command: {' '.join(safe_cmd)}")
+            
+            result = run(command_list, capture_output=True, text=True, check=False)
+            output = result.stdout if result.stdout else result.stderr
+        except Exception as e:
+            logging.error(f"Command execution failed: {e}")
+            return f"error: {e}"
+        
+        # Don't log sensitive output
+        if "unlock" not in ' '.join(command_list):
+            logging.debug(f"  |- Output: {output}")
+        else:
+            logging.debug("  |- Output: [REDACTED - contains session key]")
+        return output
+
+    def _exec(self, command: str) -> str:
+        """Legacy method - use _exec_safe for new code. This method has security risks."""
         try:
             logging.debug(f"-- Executing command: {command}")
             output = check_output(command, stderr=STDOUT, shell=True)

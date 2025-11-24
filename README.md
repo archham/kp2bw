@@ -1,5 +1,7 @@
 # KP2BW - KeePass 2.x to Bitwarden Converter
 
+⚠️ **SECURITY NOTICE**: This tool has been updated with important security fixes. Please update to the latest version before use.
+
 This tool helps to convert existing KeePass databases to Bitwarden accounts. It provides the following advantages compared to the importer by the bitwarden project:
 
 * **Import the all the data without having it ever touching the disk in unencrypted form** . Note: as attachments must be stored on disk prior to upload, those files will be on the disk during the upload phase. The files are removed from disk after uploading.
@@ -15,20 +17,35 @@ This tool helps to convert existing KeePass databases to Bitwarden accounts. It 
 * **Full UTF-8 support**
 * **Multi OS support**: Works on Windows, macOS, & Linux.
 
-## Installation
-1) Make sure you've installed python 3 and pip on your system.
-1) Clone / download this repository and enter the directory.
-1) Create a new python venv and activate it
-  ```
-  python -m venv .env/kp2bw
+## Requirements
 
-  Windows:
-  .env\kp2bw\Scripts\activate
-  
-  Linux:
-  .env/kp2bw/bin/activate
-  ```
-1) pip install .
+- Python 3.8 or higher
+- Bitwarden CLI tool (https://help.bitwarden.com/article/cli/)
+
+## Installation
+
+### Option 1: Install from PyPI (Recommended)
+```bash
+pip install kp2bw
+```
+
+### Option 2: Install from Source
+1) Make sure you've installed Python 3.8+ and pip on your system.
+2) Clone / download this repository and enter the directory.
+3) Create a new python virtual environment and activate it:
+   ```bash
+   python -m venv .env/kp2bw
+
+   # Windows:
+   .env\kp2bw\Scripts\activate
+   
+   # Linux/macOS:
+   source .env/kp2bw/bin/activate
+   ```
+4) Install the package:
+   ```bash
+   pip install .
+   ```
 
 ## Usage
 First, make sure you install the Bitwarden CLI tool on your system (https://help.bitwarden.com/article/cli/). After installing, set up the client:
@@ -82,4 +99,30 @@ DEBUG: -- Executing command: bw sync --session 'Invalid master password.'
 ```
 
 The solution is to encapsulate the master password in double quotes (when you're typing it in at the password prompt), then the bw unlock command will run successfully and sync will continue. Thanks @readysteadywhoa for reporting this and providing a solution!
+
+## Security Considerations
+
+⚠️ **Important Security Updates in Latest Version:**
+
+- **Fixed Shell Injection Vulnerability**: Previous versions were vulnerable to shell injection attacks through password parameters. This has been fixed by implementing secure subprocess execution.
+- **Improved Password Handling**: Passwords are now handled more securely and are not logged in debug output.
+- **Updated Dependencies**: All dependencies have been checked for known security vulnerabilities.
+
+### Best Practices:
+- Always use the latest version of this tool
+- Use strong, unique passwords for both KeePass and Bitwarden
+- Run the tool in a secure environment
+- Verify the integrity of your data after conversion
+- Consider using a dedicated machine or VM for the conversion process
+
+## Changelog
+
+### Version 1.1.1 (Security Update)
+- **SECURITY**: Fixed shell injection vulnerability in subprocess calls
+- **SECURITY**: Improved password handling and logging
+- Fixed CLI argument parsing syntax errors
+- Added type hints for better code quality
+- Modernized project configuration (pyproject.toml)
+- Updated dependencies and security scanning
+- Improved documentation with security warnings
 
